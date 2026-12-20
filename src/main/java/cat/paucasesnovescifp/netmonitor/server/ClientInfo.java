@@ -8,7 +8,7 @@ public class ClientInfo {
     public final int udpPort;
 
     public ClientInfo(InetAddress address, int udpPort) throws SocketException {
-        if(udpPort < 1024 || udpPort >= 49151) {
+        if(udpPort < 0 || udpPort > 65535) {
             throw new SocketException("El port es invalid.");
         }
         this.address = address;

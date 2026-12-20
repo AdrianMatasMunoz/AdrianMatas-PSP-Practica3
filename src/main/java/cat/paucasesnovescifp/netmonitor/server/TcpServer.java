@@ -17,7 +17,7 @@ public class TcpServer {
         server.close();
     }
 
-    static void main() {
+    public static void main(String[] args) {
         try {
             server = new ServerSocket(PORT);
             clientPool = Executors.newCachedThreadPool();

@@ -1,11 +1,12 @@
 package cat.paucasesnovescifp.netmonitor.util;
 
 import java.io.*;
+import java.net.InetAddress;
 import java.net.Socket;
 
 // Classe d'utilitat per simplificar sockets
 public class TcpIO implements Closeable {
-    public final Socket socket;
+    private final Socket socket;
     private final BufferedReader in;
     private final PrintWriter out;
 
@@ -27,8 +28,12 @@ public class TcpIO implements Closeable {
         return in.readLine();
     }
 
+    public InetAddress getAddress() {
+        return socket.getInetAddress();
+    }
+
     public String getIP() {
-        return socket.getInetAddress().getHostAddress();
+        return getAddress().getHostAddress();
     }
 
     @Override
@@ -36,5 +41,9 @@ public class TcpIO implements Closeable {
         out.close();
         in.close();
         socket.close();
+    }
+
+    public boolean isClosed() {
+        return socket.isClosed();
     }
 }

@@ -8,14 +8,14 @@ import java.net.InetAddress;
 import java.net.SocketException;
 
 public class UdpIO implements Closeable {
-    public final DatagramSocket socket;
+    private final DatagramSocket socket;
     private InetAddress destinationAddress = null;
     private Integer destinationPort = null;
 
-    public UdpIO(InetAddress address, Integer port) throws SocketException {
+    public UdpIO(Integer port) throws SocketException {
         this.socket = (port == null)
                 ? new DatagramSocket()
-                : new DatagramSocket(port, address);
+                : new DatagramSocket(port);
     }
 
     public UdpIO() throws SocketException {
@@ -56,11 +56,22 @@ public class UdpIO implements Closeable {
     }
 
     public String getIP() {
-        return socket.getInetAddress().getHostAddress();
+        return socket.getLocalAddress().getHostAddress();
+    }
+    public int getPort() {
+        return socket.getLocalPort();
+    }
+
+    public void setSoTimeout(int timeout) throws SocketException {
+        socket.setSoTimeout(timeout);
     }
 
     @Override
     public void close() {
         socket.close();
+    }
+
+    public boolean isClosed() {
+        return socket.isClosed();
     }
 }

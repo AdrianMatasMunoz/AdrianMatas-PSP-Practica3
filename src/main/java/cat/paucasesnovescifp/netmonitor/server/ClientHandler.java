@@ -4,6 +4,7 @@ import cat.paucasesnovescifp.netmonitor.util.TcpIO;
 import cat.paucasesnovescifp.netmonitor.util.UdpIO;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.Socket;
 import java.time.LocalTime;
 
@@ -31,53 +32,56 @@ public class ClientHandler implements Runnable {
                 if (udp == null && args[0].equalsIgnoreCase("UDPPORT")) {
                     try {
                         int udpPort = Integer.parseInt(args[1]);
-                        if (udpPort < 1024 || udpPort > 49151) {
-                            tcp.print("El port ha d'estar entre 1024 i 49151.");
+                        if (udpPort < 0 || udpPort > 65535) {
+                            System.out.println(udpPort);
+                            tcp.print("ERROR");
+                            shouldClose = true;
                         } else {
-                            udp = new UdpIO(tcp.socket.getInetAddress(), udpPort);
-                            selfInfo = new ClientInfo(tcp.socket.getInetAddress(), udpPort);
+                            udp = new UdpIO();
+                            udp.setDestination(tcp.getAddress(), udpPort);
+                            selfInfo = new ClientInfo(tcp.getAddress(), udpPort);
                             ClientRegistry.instance.registrarClient(selfInfo);
 
+                            tcp.print("SUCCESS");
                             UdpBroadcaster.instance.broadcast("NEW_CLIENT|" + tcp.getIP() + " s'ha connectat");
                             UdpBroadcaster.instance.broadcast("TOTAL|Actualment hi ha " + ClientRegistry.instance.getTotalClients() + " clients connectats");
                         }
                     } catch (NumberFormatException e) {
-                        tcp.print("El port UDP ha de ser un valor numeric.");
+                        tcp.print("ERROR");
+                        shouldClose = true;
                     }
                 } else {
                     switch (args[0].toUpperCase()) {
-                        case "TIME":
-                            tcp.print(LocalTime.now().toString());
-                            break;
+                        case "TIME" -> tcp.print(LocalTime.now().toString());
 
-                        case "ECHO":
+                        case "ECHO" -> {
                             String msg = cmd.substring(args[0].length() + 1);
                             tcp.print("OK");
                             UdpBroadcaster.instance.broadcast("MSG|" + tcp.getIP() + ": " + msg, selfInfo);
-                            break;
+                        }
 
-                        case "COUNT":
-                            tcp.print("CLIENTS|" + ClientRegistry.instance.getTotalClients());
-                            break;
+                        case "COUNT" -> tcp.print("CLIENTS|" + ClientRegistry.instance.getTotalClients());
 
-                        case "BYE":
+                        case "BYE" -> {
                             tcp.print("BYE");
                             shouldClose = true;
-                            break;
+                        }
 
-                        case "SHUTDOWN":
-                            if(tcp.socket.getInetAddress().isLoopbackAddress()) {
+                        case "SHUTDOWN" -> {
+                            if (tcp.getAddress().isLoopbackAddress()) {
                                 UdpBroadcaster.instance.broadcast("SERVER_DOWN|El servidor s'apaga.");
                                 TcpServer.shutdown();
                             } else {
                                 tcp.print("ERROR|Permís denegat");
                             }
-                            break;
+                        }
+
+                        default -> tcp.print("COMANDA DESCONEGUDA");
                     }
                 }
             }
         } catch(IOException ex) {
-            ex.printStackTrace();
+            //ex.printStackTrace();
         } finally {
             if(udp != null) {
                 ClientRegistry.instance.eliminarClient(selfInfo);

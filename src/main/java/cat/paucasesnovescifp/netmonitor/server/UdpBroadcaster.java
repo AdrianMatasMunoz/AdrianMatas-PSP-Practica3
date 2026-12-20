@@ -29,6 +29,8 @@ public class UdpBroadcaster implements Closeable {
             }
             broadcaster.send(new DatagramPacket(msgBytes, msgBytes.length, client.address, client.udpPort));
         }
+
+        System.out.println(msg);
     }
 
     public synchronized void broadcast(String msg) throws IOException {
