@@ -8,10 +8,19 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.LinkedList;
+import java.util.Queue;
 
 public class TcpClient {
     static final String HOST = "127.0.0.1";
     static final int PORT = 5000;
+    public static final Queue<String> pendingBroadcasts = new LinkedList<>();
+
+    public static void flushBroadcasts() {
+        while(!pendingBroadcasts.isEmpty()) {
+            System.out.println(pendingBroadcasts.poll());
+        }
+    }
 
     public static void main(String[] args) {
         try(TcpIO tcp = new TcpIO(new Socket(HOST, PORT));
@@ -26,6 +35,7 @@ public class TcpClient {
                 Thread udpBroadcast = new Thread(new UdpNotificationListener(udp));
                 udpBroadcast.start();
                 while(udpBroadcast.isAlive()) {
+                    flushBroadcasts();
                     System.out.println("""
                             COMANDES:
                             - TIME : Torna el temps actual.
@@ -35,6 +45,7 @@ public class TcpClient {
                             - SHUTDOWN : [NOMÉS HOST] Atura el servidor.
                             """);
 
+                    System.out.print("> ");
                     String command = keyboard.readLine().toUpperCase();
                     String response = null;
                     switch (command) {
