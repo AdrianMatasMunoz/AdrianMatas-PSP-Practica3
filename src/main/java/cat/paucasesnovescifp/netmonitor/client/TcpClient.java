@@ -7,13 +7,11 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.Socket;
+import java.net.SocketException;
 
 public class TcpClient {
     static final String HOST = "127.0.0.1";
     static final int PORT = 5000;
-
-    public static final Object syncPrintObj = new Object();
-
 
     public static void main(String[] args) {
         try(TcpIO tcp = new TcpIO(new Socket(HOST, PORT));
@@ -28,33 +26,47 @@ public class TcpClient {
                 Thread udpBroadcast = new Thread(new UdpNotificationListener(udp));
                 udpBroadcast.start();
                 while(udpBroadcast.isAlive()) {
-                    synchronized (syncPrintObj) {
-                        System.out.println("""
-                                COMANDES:
-                                - TIME : Torna el temps actual.
-                                - ECHO : Envia un missatge a tothom.
-                                - COUNT : Torna la quantitat de clients conectats.
-                                - BYE : Surt de la sessio actual.
-                                - SHUTDOWN : [NOMÉS HOST] Atura el servidor.
-                                """);
-                        switch (keyboard.readLine().toUpperCase()) {
-                            case "ECHO" -> {
-                                System.out.print("Missatge: ");
-                                String message = keyboard.readLine();
-                                tcp.print("ECHO " + message);
-                            }
-                            case "BYE" -> {
-                                // Espera al missatge de "bye" per part del servidor abans de sortir.
-                                tcp.read();
-                                return;
-                            }
+                    System.out.println("""
+                            COMANDES:
+                            - TIME : Torna el temps actual.
+                            - ECHO : Envia un missatge a tothom.
+                            - COUNT : Torna la quantitat de clients conectats.
+                            - BYE : Surt de la sessio actual.
+                            - SHUTDOWN : [NOMÉS HOST] Atura el servidor.
+                            """);
 
-                            default -> System.out.println(tcp.read());
+                    String command = keyboard.readLine().toUpperCase();
+                    String response = null;
+                    switch (command) {
+                        case "ECHO" -> {
+                            System.out.print("Missatge: ");
+                            String message = keyboard.readLine();
+                            tcp.print("ECHO " + message);
+                            System.out.println(response = tcp.read()); // OK
                         }
+                        case "BYE" -> {
+                            // Espera al missatge de "bye" per part del servidor abans de sortir.
+                            tcp.print("BYE");
+                            tcp.read();
+                            return;
+                        }
+
+                        default -> {
+                            tcp.print(command);
+                            response = tcp.read();
+                            if(response != null)
+                                System.out.println(response);
+                        }
+                    }
+
+                    if(response == null) {
+                        return;
                     }
                 }
             }
 
+        } catch (SocketException ex) {
+            // Bye
         } catch (IOException ex) {
             ex.printStackTrace();
         }

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 public class ClientHandler implements Runnable {
     private final TcpIO tcp;
@@ -26,7 +27,7 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         try(tcp) {
-            while(!shouldClose) {
+            while(!shouldClose && !TcpServer.isShutdown()) {
                 String cmd = tcp.read();
                 String[] args = cmd.split(" ");
                 if (udp == null && args[0].equalsIgnoreCase("UDPPORT")) {
@@ -52,7 +53,9 @@ public class ClientHandler implements Runnable {
                     }
                 } else {
                     switch (args[0].toUpperCase()) {
-                        case "TIME" -> tcp.print(LocalTime.now().toString());
+                        case "TIME" -> {
+                            tcp.print(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
+                        }
 
                         case "ECHO" -> {
                             String msg = cmd.substring(args[0].length() + 1);
